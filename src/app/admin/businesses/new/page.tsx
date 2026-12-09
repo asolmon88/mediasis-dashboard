@@ -52,7 +52,11 @@ export default async function CreateBusinessPage({ searchParams }: { searchParam
     .select("country_code,provisioning_idempotency_key,status,business_id,subscription_plans!inner(stable_key)")
     .eq("additional_business_onboarding_id", intent).eq("owner_app_user_id", context.appUserId).maybeSingle();
   if (selectionError) throw new Error(`No se pudo recuperar el plan seleccionado: ${selectionError.message}`);
-  if (!selection || !["selected", "provisioning", "payment_method"].includes(selection.status)) notFound();
+  if (!selection) notFound();
+  // Server actions can re-render this page after provisioning has committed,
+  // before the client-side navigation runs. A completed intent is a success.
+  if (selection.status === "completed") redirect("/admin");
+  if (!["selected", "provisioning", "payment_method"].includes(selection.status)) notFound();
   if (selection.business_id && selection.status === "payment_method") {
     const { data: guided } = await admin.schema("mediasis").from("guided_storefront_onboarding")
       .select("business_id").eq("business_id", selection.business_id).maybeSingle();

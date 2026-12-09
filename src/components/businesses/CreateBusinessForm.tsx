@@ -3,7 +3,6 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useOrganizationList } from "@clerk/nextjs";
 import dynamic from "next/dynamic";
-import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
@@ -75,7 +74,6 @@ export function CreateBusinessForm({ countryProfiles, onboarding = false, trialE
   lockCountry?: boolean;
   guided?: boolean;
 }) {
-  const router = useRouter();
   const { setActive, isLoaded } = useOrganizationList();
   const resetLocations = useLocationStore((state) => state.reset);
   const [submitting, setSubmitting] = useState(false);
@@ -138,14 +136,11 @@ export function CreateBusinessForm({ countryProfiles, onboarding = false, trialE
       resetLocations();
       resetPersistedLocation();
       toast.success("Negocio creado");
-      if (result.paymentRequired) {
-        // A full navigation waits for Clerk's newly active organization cookie
-        // before the payment step renders.
-        window.location.replace(`/clerk-auth/onboarding/setup?business=${encodeURIComponent(result.businessId)}`);
-        return;
-      }
-      router.replace("/admin");
-      router.refresh();
+      // A full navigation waits for Clerk's newly active organization cookie
+      // and the staff business-selection cookie before the next page renders.
+      window.location.replace(result.paymentRequired
+        ? `/clerk-auth/onboarding/setup?business=${encodeURIComponent(result.businessId)}`
+        : "/admin");
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "No se pudo crear el negocio.");
     } finally {

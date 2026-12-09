@@ -20,7 +20,9 @@ export default async function AdditionalBusinessOnboardingPage({ searchParams }:
   const { data: selection, error } = await admin.schema("mediasis").from("additional_business_onboarding")
     .select("country_code,provisioning_idempotency_key,status,business_id,subscription_plans!inner(stable_key)")
     .eq("additional_business_onboarding_id", intent).eq("owner_app_user_id", owner.app_user_id).maybeSingle();
-  if (error || !selection || !["selected", "provisioning", "payment_method"].includes(selection.status)) notFound();
+  if (error || !selection) notFound();
+  if (selection.status === "completed") redirect("/admin");
+  if (!["selected", "provisioning", "payment_method"].includes(selection.status)) notFound();
   const plan = Array.isArray(selection.subscription_plans) ? selection.subscription_plans[0] : selection.subscription_plans;
   if (plan?.stable_key !== "lite" && plan?.stable_key !== "basic") notFound();
   if (selection.business_id && selection.status === "payment_method") {
